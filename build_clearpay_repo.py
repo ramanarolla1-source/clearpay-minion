@@ -226,13 +226,18 @@ def main() -> None:
         report_md = build_offline_narrative(audit_summary)
     else:
         session_id = f"clearpay-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
-        prompt = (
-            "Format the local JSON pre-settlement audit ledger below into a clear, executive Markdown "
-            "Pre-Settlement Clearance Report following the policy rules provided. "
-            "Base every figure strictly on the JSON ledger and do not emit tool-call JSON syntax.\n\n"
-            f"POLICY SKILL:\n{skill_text}\n\n"
-            f"VERIFIED AUDIT LEDGER:\n{json.dumps(audit_summary, indent=2)}"
-        )
+        prompt_lines = [
+            "Format the local JSON pre-settlement audit ledger below into a clear, executive Markdown",
+            "Pre-Settlement Clearance Report following the policy rules provided.",
+            "Base every figure strictly on the JSON ledger and do not emit tool-call JSON syntax.",
+            "",
+            "POLICY SKILL:",
+            skill_text,
+            "",
+            "VERIFIED AUDIT LEDGER:",
+            json.dumps(audit_summary, indent=2),
+        ]
+        prompt = chr(10).join(prompt_lines)
         with Agent(
             instructions="You are ClearPay Minion, a deterministic B2B pre-settlement compliance reporter.",
             config_path=".openminion/agents.json",
