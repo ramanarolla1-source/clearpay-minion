@@ -1,33 +1,4 @@
-from pathlib import Path
-
-
-FILES = {
-    "skills/payroll_and_b2b_clearance/SKILL.md": """---
-name: payroll-and-b2b-clearance
-description: Pre-settlement verification policy for employee payroll runs and B2B vendor/contractor invoices prior to fiat or x402 disbursement.
----
-
-# Pre-Settlement Payroll & B2B Disbursement Clearance Policy
-
-Evaluate every payment line item before releasing funds:
-
-## 1. Payroll & Workforce Salary Rules
-- **Roster Continuity:** Every payee ID must exist in `hr_roster.json` with `status == "ACTIVE"`. Flag `TERMINATED` or unknown IDs as `CRITICAL_HOLD`.
-- **Compensation & Overtime Cap:** Base salary must match the contracted monthly rate; overtime/bonus additions exceeding 15% of base pay without an `approved_overtime_ref` must be flagged `HOLD_FOR_APPROVAL`.
-- **Destination Integrity:** Compare `payout_account_hash` in the payroll run against the verified `registered_account_hash` on file. Any unverified account change triggers `CRITICAL_HOLD` (prevents payroll diversion fraud).
-- **Duplicate Guard:** Flag duplicate `employee_id` entries within the same pay period.
-
-## 2. Vendor, Contractor & B2B Invoice Rules
-- **Three-Way Match (PO / SOW Cap):** Invoice total must not exceed the authorized `po_cap_usd` in `purchase_orders.json`.
-- **Deliverable Proof:** Verify that the referenced `deliverable_path` exists locally and is non-empty before clearing milestone or agent-to-agent (`x402`) payments.
-- **Destination Continuity:** Confirm `payee_account` matches the onboarded vendor record.
-
-## 3. Clearance Verdict
-- Issue `CLEARED_FOR_SETTLEMENT` only if zero `CRITICAL_HOLD` or `HOLD_FOR_APPROVAL` items exist.
-- Otherwise issue `PARTIAL_HOLD` (listing exact cleared vs. held line items and dollar totals) or `FULL_HOLD`.
-""",
-
-    "disbursement_gate.py": """import argparse
+import argparse
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -186,7 +157,7 @@ def build_offline_narrative(audit_summary: Dict[str, Any]) -> str:
         lines.append(
             f"- **{item['line_id']} ({item['payee_name']} - ${item['amount_usd']:,.2f})**: Verified & Cleared"
         )
-    return "\n".join(lines)
+    return chr(10).join(lines)
 
 
 def main() -> None:
@@ -255,13 +226,18 @@ def main() -> None:
         report_md = build_offline_narrative(audit_summary)
     else:
         session_id = f"clearpay-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
-        prompt = (
-            "Format the local JSON pre-settlement audit ledger below into a clear, executive Markdown "
-            "Pre-Settlement Clearance Report following the policy rules provided. "
-            "Base every figure strictly on the JSON ledger and do not emit tool-call JSON syntax.\n\n"
-            f"POLICY SKILL:\n{skill_text}\n\n"
-            f"VERIFIED AUDIT LEDGER:\n{json.dumps(audit_summary, indent=2)}"
-        )
+        prompt_lines = [
+            "Format the local JSON pre-settlement audit ledger below into a clear, executive Markdown",
+            "Pre-Settlement Clearance Report following the policy rules provided.",
+            "Base every figure strictly on the JSON ledger and do not emit tool-call JSON syntax.",
+            "",
+            "POLICY SKILL:",
+            skill_text,
+            "",
+            "VERIFIED AUDIT LEDGER:",
+            json.dumps(audit_summary, indent=2),
+        ]
+        prompt = chr(10).join(prompt_lines)
         with Agent(
             instructions="You are ClearPay Minion, a deterministic B2B pre-settlement compliance reporter.",
             config_path=".openminion/agents.json",
@@ -272,7 +248,7 @@ def main() -> None:
             result = agent.run(prompt)
             report_md = getattr(result, "text", None) or str(result)
 
-    print("\n" + "=" * 64)
+    print("=" * 64)
     print(f"STATUS: {overall_status} | CLEARED: ${total_cleared:,.2f} | HELD: ${total_held:,.2f}")
     print(f"EVIDENCE SHA-256: {digest}")
     print("=" * 64)
@@ -286,144 +262,6 @@ def main() -> None:
     Path("CLEARANCE-RECEIPT.json").write_text(json.dumps(audit_summary, indent=2), encoding="utf-8")
     Path("CLEARANCE-RECEIPT.md").write_text(report_md, encoding="utf-8")
     print("Saved CLEARANCE-RECEIPT.json and CLEARANCE-RECEIPT.md successfully.")
-
-
-if __name__ == "__main__":
-    main()
-""",
-
-    "examples/enterprise_batch/hr_roster.json": """[
-  {
-    "employee_id": "EMP-101",
-    "name": "Aarav Nair",
-    "status": "ACTIVE",
-    "contracted_monthly_usd": 4500.0,
-    "registered_account_hash": "sha256:9f81a2c4"
-  },
-  {
-    "employee_id": "EMP-102",
-    "name": "Meera Iyer",
-    "status": "ACTIVE",
-    "contracted_monthly_usd": 5200.0,
-    "registered_account_hash": "sha256:4d77b1e0"
-  },
-  {
-    "employee_id": "EMP-103",
-    "name": "Rohan Das",
-    "status": "TERMINATED",
-    "contracted_monthly_usd": 4000.0,
-    "registered_account_hash": "sha256:1c33e8a9"
-  }
-]
-""",
-
-    "examples/enterprise_batch/payroll_run.json": """{
-  "pay_period": "2026-12",
-  "entries": [
-    {
-      "line_id": "PAY-001",
-      "employee_id": "EMP-101",
-      "name": "Aarav Nair",
-      "base_pay_usd": 4500.0,
-      "overtime_usd": 300.0,
-      "approved_overtime_ref": "OT-2026-88",
-      "payout_account_hash": "sha256:9f81a2c4"
-    },
-    {
-      "line_id": "PAY-002",
-      "employee_id": "EMP-102",
-      "name": "Meera Iyer",
-      "base_pay_usd": 5200.0,
-      "overtime_usd": 0.0,
-      "payout_account_hash": "sha256:9999hijack"
-    },
-    {
-      "line_id": "PAY-003",
-      "employee_id": "EMP-103",
-      "name": "Rohan Das",
-      "base_pay_usd": 4000.0,
-      "overtime_usd": 0.0,
-      "payout_account_hash": "sha256:1c33e8a9"
-    }
-  ]
-}
-""",
-
-    "examples/enterprise_batch/purchase_orders.json": """[
-  {
-    "po_id": "PO-901",
-    "vendor_id": "VND-01",
-    "status": "OPEN",
-    "po_cap_usd": 2500.0,
-    "approved_payee_account": "0x71C7656EC7ab88b098defB751B7401B5f6d8976F"
-  },
-  {
-    "po_id": "PO-902",
-    "vendor_id": "VND-02",
-    "status": "OPEN",
-    "po_cap_usd": 1800.0,
-    "approved_payee_account": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"
-  }
-]
-""",
-
-    "examples/enterprise_batch/invoices.json": """[
-  {
-    "invoice_id": "INV-501",
-    "po_id": "PO-901",
-    "vendor_id": "VND-01",
-    "vendor_name": "Kinetix Security Audits",
-    "amount_usd": 2400.0,
-    "payee_account": "0x71C7656EC7ab88b098defB751B7401B5f6d8976F",
-    "deliverable_path": "deliverables/kinetix_audit_report.md"
-  },
-  {
-    "invoice_id": "INV-502",
-    "po_id": "PO-902",
-    "vendor_id": "VND-02",
-    "vendor_name": "DataPulse Indexing Agent",
-    "amount_usd": 1800.0,
-    "payee_account": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
-    "deliverable_path": "deliverables/missing_dataset.parquet"
-  }
-]
-""",
-
-    "examples/enterprise_batch/deliverables/kinetix_audit_report.md": """# Security Audit Deliverable - PO-901
-All smart contract access controls and invariant checks passed verification.
-""",
-
-    "BUILDING-BLOCKS.md": """# OpenMinion 0.1 Building Blocks Exercised
-
-1. **Agent Runtime (`openminion.Agent`):** Executes policy-guided compliance synthesis with explicit `config_path`, `agent_id`, `session_id`, and `tools=[]` isolation.
-2. **Scoped Read-Only Tools (`@tool`):** `inspect_payroll_packet` and `inspect_invoice_packet` declare `min_scope="READ_ONLY"`, `idempotent=True`, and domain tags (`payroll`, `invoices`, `x402`).
-3. **Reusable Domain Skill (`skills/payroll_and_b2b_clearance/SKILL.md`):** Encodes enterprise payroll and three-way invoice matching rules separate from runtime code.
-4. **Human-in-the-Loop Approval Gate:** Requires explicit operator confirmation before writing settlement clearance receipts (`CLEARANCE-RECEIPT.json` and `CLEARANCE-RECEIPT.md`).
-5. **Diagnostics & Reproducibility (`openminion doctor` + `--offline`):** Verified against OpenMinion `0.1.26` diagnostics with zero-secret deterministic replay.
-""",
-
-    "FINDINGS.md": """# OpenMinion 0.1.26 Building-Block Findings & DX Feedback
-
-1. **OpenAI-Compatible Endpoints & Tool-Call Serialization (`tools=[]`):**
-   - When connecting OpenMinion `0.1.26` via the `openai` provider adapter to OpenAI-compatible endpoints (such as Google Gemini's `/v1beta/openai/`), attaching `@tool` schemas on synthesis turns can cause the model to emit raw JSON `tool_calls` blocks inside plain text instead of structured tool invocations.
-   - **Workaround & Recommendation:** Separating deterministic `READ_ONLY` `@tool` data collection from a `tools=[]` synthesis turn avoids raw JSON leakage. Adding a native `google` / `gemini` provider adapter or automatic fallback parser for fenced JSON tool blocks would improve cross-provider resilience.
-2. **Config Schema Coupling (`agents` + `providers`):**
-   - `openminion doctor` validates `providers.openai` (`OPENAI_API_KEY`) while `Agent` runtime bootstrap enforces non-empty `agents` catalog entries (`ConfigValidationError: OpenMinionConfig.agents is empty`). Unifying `openminion config init` to scaffold both blocks consistently prevents first-run config drift.
-3. **Windows ACL Diagnostics (`openminion doctor`):**
-   - On Windows (`win32`), `openminion doctor` skips POSIX mode-bit permission checks across `.openminion/agents.json`, `state`, and `memory`. Adding native Windows `icacls` / user-SID ownership checks would give Windows builders parity with POSIX security posture validation.
-4. **Future Annotations & `@tool` Introspection:**
-   - Avoiding `from __future__ import annotations` in modules registering `@tool` functions prevents runtime type-hint resolution failures during tool schema generation.
-""",
-}
-
-
-def main() -> None:
-    for rel_path, content in FILES.items():
-        target = Path(rel_path)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8")
-        print(f"Wrote {rel_path}")
-    print("\nAll ClearPay Minion files created successfully (existing README.md preserved).")
 
 
 if __name__ == "__main__":
