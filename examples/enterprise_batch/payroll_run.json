@@ -1,0 +1,30 @@
+{
+  "pay_period": "2026-12",
+  "entries": [
+    {
+      "line_id": "PAY-001",
+      "employee_id": "EMP-101",
+      "name": "Aarav Nair",
+      "base_pay_usd": 4500.0,
+      "overtime_usd": 300.0,
+      "approved_overtime_ref": "OT-2026-88",
+      "payout_account_hash": "sha256:9f81a2c4"
+    },
+    {
+      "line_id": "PAY-002",
+      "employee_id": "EMP-102",
+      "name": "Meera Iyer",
+      "base_pay_usd": 5200.0,
+      "overtime_usd": 0.0,
+      "payout_account_hash": "sha256:9999hijack"
+    },
+    {
+      "line_id": "PAY-003",
+      "employee_id": "EMP-103",
+      "name": "Rohan Das",
+      "base_pay_usd": 4000.0,
+      "overtime_usd": 0.0,
+      "payout_account_hash": "sha256:1c33e8a9"
+    }
+  ]
+}

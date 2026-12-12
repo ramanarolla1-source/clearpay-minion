@@ -1,0 +1,20 @@
+[
+  {
+    "invoice_id": "INV-501",
+    "po_id": "PO-901",
+    "vendor_id": "VND-01",
+    "vendor_name": "Kinetix Security Audits",
+    "amount_usd": 2400.0,
+    "payee_account": "0x71C7656EC7ab88b098defB751B7401B5f6d8976F",
+    "deliverable_path": "deliverables/kinetix_audit_report.md"
+  },
+  {
+    "invoice_id": "INV-502",
+    "po_id": "PO-902",
+    "vendor_id": "VND-02",
+    "vendor_name": "DataPulse Indexing Agent",
+    "amount_usd": 1800.0,
+    "payee_account": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+    "deliverable_path": "deliverables/missing_dataset.parquet"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "employee_id": "EMP-101",
+    "name": "Aarav Nair",
+    "status": "ACTIVE",
+    "contracted_monthly_usd": 4500.0,
+    "registered_account_hash": "sha256:9f81a2c4"
+  },
+  {
+    "employee_id": "EMP-102",
+    "name": "Meera Iyer",
+    "status": "ACTIVE",
+    "contracted_monthly_usd": 5200.0,
+    "registered_account_hash": "sha256:4d77b1e0"
+  },
+  {
+    "employee_id": "EMP-103",
+    "name": "Rohan Das",
+    "status": "TERMINATED",
+    "contracted_monthly_usd": 4000.0,
+    "registered_account_hash": "sha256:1c33e8a9"
+  }
+]
