@@ -157,8 +157,7 @@ def build_offline_narrative(audit_summary: Dict[str, Any]) -> str:
         lines.append(
             f"- **{item['line_id']} ({item['payee_name']} - ${item['amount_usd']:,.2f})**: Verified & Cleared"
         )
-    return "
-".join(lines)
+    return chr(10).join(lines)
 
 
 def main() -> None:
@@ -227,19 +226,18 @@ def main() -> None:
         report_md = build_offline_narrative(audit_summary)
     else:
         session_id = f"clearpay-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
-        prompt = (
-            "Format the local JSON pre-settlement audit ledger below into a clear, executive Markdown "
-            "Pre-Settlement Clearance Report following the policy rules provided. "
-            "Base every figure strictly on the JSON ledger and do not emit tool-call JSON syntax.
-
-"
-            f"POLICY SKILL:
-{skill_text}
-
-"
-            f"VERIFIED AUDIT LEDGER:
-{json.dumps(audit_summary, indent=2)}"
-        )
+        prompt_lines = [
+            "Format the local JSON pre-settlement audit ledger below into a clear, executive Markdown",
+            "Pre-Settlement Clearance Report following the policy rules provided.",
+            "Base every figure strictly on the JSON ledger and do not emit tool-call JSON syntax.",
+            "",
+            "POLICY SKILL:",
+            skill_text,
+            "",
+            "VERIFIED AUDIT LEDGER:",
+            json.dumps(audit_summary, indent=2),
+        ]
+        prompt = chr(10).join(prompt_lines)
         with Agent(
             instructions="You are ClearPay Minion, a deterministic B2B pre-settlement compliance reporter.",
             config_path=".openminion/agents.json",
@@ -250,8 +248,7 @@ def main() -> None:
             result = agent.run(prompt)
             report_md = getattr(result, "text", None) or str(result)
 
-    print("
-" + "=" * 64)
+    print("=" * 64)
     print(f"STATUS: {overall_status} | CLEARED: ${total_cleared:,.2f} | HELD: ${total_held:,.2f}")
     print(f"EVIDENCE SHA-256: {digest}")
     print("=" * 64)

@@ -1,0 +1,61 @@
+{
+  "agent": "ClearPay Minion (OpenMinion 0.1)",
+  "mode": "batch",
+  "timestamp_utc": "2026-12-12T06:05:34.711249+00:00",
+  "overall_status": "PARTIAL_HOLD",
+  "cleared_count": 2,
+  "held_count": 3,
+  "total_cleared_usd": 7200.0,
+  "total_held_usd": 11000.0,
+  "cleared_items": [
+    {
+      "line_id": "PAY-001",
+      "payee_id": "EMP-101",
+      "payee_name": "Aarav Nair",
+      "category": "PAYROLL",
+      "amount_usd": 4800.0,
+      "reasons": []
+    },
+    {
+      "line_id": "INV-501",
+      "payee_id": "VND-01",
+      "payee_name": "Kinetix Security Audits",
+      "category": "B2B_INVOICE",
+      "amount_usd": 2400.0,
+      "reasons": []
+    }
+  ],
+  "held_items": [
+    {
+      "line_id": "PAY-002",
+      "payee_id": "EMP-102",
+      "payee_name": "Meera Iyer",
+      "category": "PAYROLL",
+      "amount_usd": 5200.0,
+      "reasons": [
+        "Payout bank/wallet hash mismatch against verified HR record"
+      ]
+    },
+    {
+      "line_id": "PAY-003",
+      "payee_id": "EMP-103",
+      "payee_name": "Rohan Das",
+      "category": "PAYROLL",
+      "amount_usd": 4000.0,
+      "reasons": [
+        "Employment status is TERMINATED, not ACTIVE"
+      ]
+    },
+    {
+      "line_id": "INV-502",
+      "payee_id": "VND-02",
+      "payee_name": "DataPulse Indexing Agent",
+      "category": "B2B_INVOICE",
+      "amount_usd": 1800.0,
+      "reasons": [
+        "Missing or empty deliverable artifact: deliverables/missing_dataset.parquet"
+      ]
+    }
+  ],
+  "evidence_sha256": "c87a7e206933caa16e52f86ba2c37ef30706d9d81a71d35417ca2508d2c12c41"
+}
